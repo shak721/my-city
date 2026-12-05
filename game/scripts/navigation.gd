@@ -45,11 +45,12 @@ static func recover_position(point: Vector2, room: String = "street") -> Vector2
 	if not point.is_finite():
 		return fallback
 	var grid: AStarGrid2D = _grid(room)
+	var region: Rect2i = grid.region
 	var center := Vector2i(roundi(point.x / CELL), roundi(point.y / CELL))
 	var nearest: Vector2 = fallback
 	var best_distance: float = 64.001
-	for y in range(maxi(center.y - 16, 0), mini(center.y + 17, 77)):
-		for x in range(maxi(center.x - 16, 0), mini(center.x + 17, 120)):
+	for y in range(maxi(center.y - 16, region.position.y), mini(center.y + 17, region.end.y)):
+		for x in range(maxi(center.x - 16, region.position.x), mini(center.x + 17, region.end.x)):
 			var cell := Vector2i(x, y)
 			if grid.is_point_solid(cell):
 				continue
@@ -120,14 +121,21 @@ static func _grid(room: String) -> AStarGrid2D:
 	if _grids.has(key):
 		return _grids[key]
 	var grid := AStarGrid2D.new()
-	grid.region = Rect2i(0, 0, 120, 77)
+	# Derive the navigation grid from each room's world-space bounds. This keeps
+	# the 4px pixel grid intact while allowing larger or offset areas (including
+	# negative world coordinates) without silently clipping paths to 120x77.
+	var bounds: Rect2 = Layout.bounds(room)
+	var first_cell := Vector2i(floori(bounds.position.x / CELL), floori(bounds.position.y / CELL))
+	var last_cell := Vector2i(ceili(bounds.end.x / CELL), ceili(bounds.end.y / CELL))
+	var region := Rect2i(first_cell, last_cell - first_cell)
+	grid.region = region
 	grid.cell_size = Vector2(CELL, CELL)
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
 	grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_MANHATTAN
 	grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_MANHATTAN
 	grid.update()
-	for y in range(77):
-		for x in range(120):
+	for y in range(region.position.y, region.end.y):
+		for x in range(region.position.x, region.end.x):
 			var point := Vector2(x * CELL, y * CELL)
 			# A small cross guarantees neighbouring links do not clip thin solids.
 			var safe: bool = is_walkable(point, room)
