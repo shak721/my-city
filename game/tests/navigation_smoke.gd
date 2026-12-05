@@ -33,6 +33,14 @@ func _prop(room: String, key: String) -> Dictionary:
 	return {}
 
 func _run() -> void:
+	var rooms: Array[String] = Layout.outdoor_ids()
+	rooms.append_array(["cesar", "lupita", "mateo", "ines", "alma", "player"])
+	for room in rooms:
+		var bounds: Rect2 = Layout.bounds(room)
+		var first_cell := Vector2i(floori(bounds.position.x / Navigation.CELL), floori(bounds.position.y / Navigation.CELL))
+		var last_cell := Vector2i(ceili(bounds.end.x / Navigation.CELL), ceili(bounds.end.y / Navigation.CELL))
+		var expected_region := Rect2i(first_cell, last_cell - first_cell)
+		_check(Navigation._grid(room).region == expected_region, "navigation grid follows room bounds: " + room)
 	var entry: Vector2 = Layout.point(Layout.data().entry)
 	var exit: Vector2 = Layout.point(Layout.data().exit)
 	var starting_positions = [Vector2(236, 210), Vector2(264, 214), Vector2(386, 178), Vector2(110, 178), Layout.point(Colony.PLACES.huerto), Vector2(192, 230)]
